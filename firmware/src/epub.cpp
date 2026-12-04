@@ -57,6 +57,24 @@ static int matchPos = 0;
 
 static bool copying = false;
 
+constexpr int MAX_CHAPTERS = 150;
+
+static char manId[MAX_CHAPTERS][32];
+
+static char manHref[MAX_CHAPTERS][96];
+
+static int manCount = 0;
+
+static int spine[MAX_CHAPTERS];
+
+static int spineCount = 0;
+
+static char tagBuf[256];
+
+static int tagBufLen = 0;
+
+static bool inOpfTag = false;
+
 static uint16_t rd16(const uint8_t* p){
     return p[0] | (p[1] << 8);
 }
@@ -470,6 +488,80 @@ static bool readOpfPath(){
     return opfPath[0] != '\0';
 }
 
+static bool getAttr(const char* tag, const char* name, char* out, int outSize){
+    char key[16];
+    snprintf(key, sizeof(key), " %s=\"", name);
+    const char* p = strstr(tag, key);
+    if (p == nullptr){ return false;}
+    p += strlen(key);
+    int n = 0;
+    while (p[n] != '"' && p[n] != '\0' && n < outSize - 1){
+        out[n] = p[n];
+        n++;
+    }
+    out[n] = '\0';
+    return true;
+}
+
+static void opfTag(const char* tag){
+    if (strncmp(tag, "item ", 5) == 0 && manCount < MAX_CHAPTERS){
+        char type[48];
+        if(!getAttr(tag, "media-type", type, sizeof(type))){ return;}
+        if (strcmp(type, "application/xhtml+xml") != 0){ return;}
+        if (!getAttr(tag, "id", manId[manCount], 32)){ return;}
+        if (!getAttr(tag, "href", manHref[manCount], 96)){ return;}
+        manCount++;
+    }
+    else if (strncmp(tag, "itemref ", 8) == 0 && spineCount < MAX_CHAPTERS){
+        char idref[32];
+        if (!getAttr(tag, "idref", idref, sizeof(idref))){ return;}
+        for (int k = 0; k < manCount; k++){
+            if (strcmp(manId[k], idref) == 0){
+                spine[spineCount] = k;
+                spineCount++;
+                return;
+            }
+        }
+    }
+}
+
+static bool opfScan(const uint8_t* data, size_t len){
+    for (size_t i = 0; i < len; i++){
+        char c = data[i];
+        if (c == '<'){
+            inOpfTag = true;
+            tagBufLen = 0;
+            continue;
+        }
+        if (!inOpfTag){ continue;}
+        if (c == '>'){
+            inOpfTag = false;
+            tagBuf[tagBufLen] = '\0';
+            opfTag(tagBuf);
+            continue;
+        }
+        if (c == '\n' || c == '\r' || c == '\t'){ c = ' ';}
+        if (tagBufLen < (int)sizeof(tagBuf) - 1){
+            tagBuf[tagBufLen] = c;
+            tagBufLen++;
+        }
+    }
+    return true;
+}
+
+static bool readSpine(){
+    if (!readOpfPath()){ return false;}
+    Serial.println(opfPath);
+    manCount = 0;
+    spineCount = 0;
+    tagBufLen = 0;
+    inOpfTag = false;
+    ZipEntry e;
+    if (!findFile(opfPath, &e)){ return false;}
+    if (!inflateFile(&e, opfScan)){ return false;}
+    return spineCount > 0;
+}
+
 // TEST (stage 2): checks mimetype, inflates first chapter to cache
 /*
 bool epubTest(const char* name){
@@ -519,6 +611,14 @@ bool epubTest(const char* name){
 bool epubBuildCache(const char* name){
     if(!storageOpenBook(name)){ return false;}
     if(!readEOCD()){ return false;}
+    // TEST PRINT SPINE
+    if (readSpine()){
+        Serial.println(spineCount);
+        for (int k = 0; k < spineCount; k++){
+            Serial.println(manHref[spine[k]]);
+        }
+    }
+    //END
     ZipEntry e;
     if (!findChapter(&e)){ return false;}
     if (!storageOpenCache(name)){ return false;}
