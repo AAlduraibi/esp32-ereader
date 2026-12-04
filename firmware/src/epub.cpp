@@ -365,8 +365,6 @@ static bool parseChunk(const uint8_t* data, size_t len){
 
 using Sink = bool (*)(const uint8_t* data, size_t len); 
 
-
-
 static bool inflateFile(const ZipEntry* e, Sink sink){
     uint32_t start = dataStart(e);
     if (start == 0 || !storageSeek(start)){ return false;}
@@ -459,6 +457,17 @@ static bool pathScan(const uint8_t* data, size_t len){
         }
     }
     return true;
+}
+
+static bool readOpfPath(){
+    opfPath[0] = '\0';
+    opfLen = 0;
+    matchPos = 0;
+    copying = false;
+    ZipEntry e;
+    if (!findFile("META-INF/container.xml", &e)){ return false;}
+    if (!inflateFile(&e, pathScan)){ return false;}
+    return opfPath[0] != '\0';
 }
 
 // TEST (stage 2): checks mimetype, inflates first chapter to cache
