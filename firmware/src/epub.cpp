@@ -562,6 +562,20 @@ static bool readSpine(){
     return spineCount > 0;
 }
 
+static bool chapterPath(int k, char* out, int outsize){
+    const char* slash = strrchr(opfPath, '/');
+    int dirLen = 0;
+    if (slash != nullptr){
+        dirLen = slash - opfPath +1;
+    }
+    if (dirLen + 1 > outsize){
+        return false;
+    }
+    strlcpy(out, opfPath, dirLen+1);
+    size_t full = strlcat(out, manHref[spine[k]], outsize);
+    return full < (size_t)outsize;
+}
+
 // TEST (stage 2): checks mimetype, inflates first chapter to cache
 /*
 bool epubTest(const char* name){
@@ -611,18 +625,28 @@ bool epubTest(const char* name){
 bool epubBuildCache(const char* name){
     if(!storageOpenBook(name)){ return false;}
     if(!readEOCD()){ return false;}
+    if (!readSpine()){ return false;}
     // TEST PRINT SPINE
-    if (readSpine()){
-        Serial.println(spineCount);
-        for (int k = 0; k < spineCount; k++){
-            Serial.println(manHref[spine[k]]);
-        }
+    Serial.println(spineCount);
+    for (int k = 0; k < spineCount; k++){
+        Serial.println(manHref[spine[k]]);
     }
     //END
-    ZipEntry e;
-    if (!findChapter(&e)){ return false;}
     if (!storageOpenCache(name)){ return false;}
-    bool ok = inflateToCache(&e);
+    bool ok = true;
+    bool first = true;
+    for (int k = 0; k < spineCount && ok; k++){
+        char path[128];
+        if (!chapterPath(k, path, sizeof(path))){ continue;}
+        ZipEntry e;
+        if (!findFile(path, &e)){ continue;}
+        if (!first){
+            uint8_t mark = MARK_CHAPTER;
+            if (!storageWriteCache(&mark, 1)){ ok = false; break;}
+        }
+        first = false;
+        ok = inflateToCache(&e);
+    }
     storageCloseCache();
     return ok;
 }

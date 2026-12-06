@@ -106,9 +106,13 @@ static int drawWrapped(const char* text){
             displaySetStyle(Style::Normal);
             i++;
         }
+        else if (text[i] == MARK_CHAPTER){
+            i++;
+            if (lines > 0 || x > 0){ break;}
+        }
         else{
             int j = i;
-            while (text[j] != ' ' && text[j] != '\n' && text[j] != '\r' && text[j] != '\0' && text[j] != MARK_BOLD && text[j] != MARK_ITALIC && text[j] != MARK_NORMAL){
+            while (text[j] != ' ' && text[j] != '\n' && text[j] != '\r' && text[j] != '\0' && text[j] != MARK_BOLD && text[j] != MARK_ITALIC && text[j] != MARK_NORMAL && text[j] != MARK_CHAPTER){
                 j++;
             }
             char word[100] = "";
