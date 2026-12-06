@@ -75,6 +75,10 @@ static int tagBufLen = 0;
 
 static bool inOpfTag = false;
 
+static uint32_t chapStart[MAX_CHAPTERS];
+
+static int chapCount = 0;
+
 static uint16_t rd16(const uint8_t* p){
     return p[0] | (p[1] << 8);
 }
@@ -635,6 +639,7 @@ bool epubBuildCache(const char* name){
     if (!storageOpenCache(name)){ return false;}
     bool ok = true;
     bool first = true;
+    chapCount = 0;
     for (int k = 0; k < spineCount && ok; k++){
         char path[128];
         if (!chapterPath(k, path, sizeof(path))){ continue;}
@@ -645,9 +650,14 @@ bool epubBuildCache(const char* name){
             if (!storageWriteCache(&mark, 1)){ ok = false; break;}
         }
         first = false;
+        chapStart[chapCount] = storageCachePos();
+        chapCount++;
         ok = inflateToCache(&e);
     }
     storageCloseCache();
+    if (ok){
+        ok = storageSaveChapters(name, chapStart, chapCount);
+    }
     return ok;
 }
 

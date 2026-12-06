@@ -138,6 +138,22 @@ void storageCloseCache(){
     cacheFile.close();
 }
 
+uint32_t storageCachePos(){
+    if (!cacheFile){ return 0;}
+    return cacheFile.position();
+}
+
+bool storageSaveChapters(const char* name, const uint32_t* starts, int count){
+    char path[140];
+    snprintf(path, sizeof(path), "/state/%s.chp", name);
+    File chpFile = SD.open(path, FILE_WRITE);
+    if (!chpFile){ return false;}
+    size_t want = count * sizeof(uint32_t);
+    size_t written = chpFile.write((const uint8_t*)starts, want);
+    chpFile.close();
+    return written == want;
+}
+
 bool storageOpenCacheRead(const char* name){
     bookFile.close();
 

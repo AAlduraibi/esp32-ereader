@@ -29,4 +29,8 @@ bool storageWriteCache(const uint8_t* buf, int len);
 
 void storageCloseCache();
 
+uint32_t storageCachePos(); // bytes written to the open cache so far; 0 if none open
+
+bool storageSaveChapters(const char* name, const uint32_t* starts, int count); // write count positions to /state/<name>.chp, 4 bytes each
+
 bool storageOpenCacheRead(const char* name);
