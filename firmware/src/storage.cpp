@@ -97,27 +97,29 @@ bool storageSeek(uint32_t pos){
     return x;
 }
 
-bool storageSavePos(const char* name, uint32_t pos){
+bool storageSavePos(const char* name, uint32_t pos, uint8_t style){
     char path[140];
     snprintf(path, sizeof(path), "/state/%s.pos", name);
     File posFile = SD.open(path, FILE_WRITE);
     if (!posFile){ return false;}
-    size_t written  = posFile.write((uint8_t*)&pos, sizeof(pos));
+    size_t written = posFile.write((uint8_t*)&pos, sizeof(pos));
+    written += posFile.write(style);
     posFile.close();
-    return (written == sizeof(pos));
+    return (written == sizeof(pos) + 1);
 }
 
-uint32_t storageLoadPos(const char* name){
+uint32_t storageLoadPos(const char* name, uint8_t* style){
+    *style = 0;
     char path[140];
     snprintf(path, sizeof(path), "/state/%s.pos", name);
     File posFile = SD.open(path);
     if (!posFile){ return 0;}
     uint32_t pos = 0;
-    size_t written = posFile.read((uint8_t*)&pos, sizeof(pos));
+    size_t got = posFile.read((uint8_t*)&pos, sizeof(pos));
+    int s = posFile.read();
     posFile.close();
-    if (written != sizeof(pos)){
-        return 0;
-    }
+    if (got != sizeof(pos)){ return 0;}
+    if (s > 0){ *style = s;}
     return pos;
 }
 

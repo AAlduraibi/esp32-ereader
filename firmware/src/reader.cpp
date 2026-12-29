@@ -218,7 +218,7 @@ static void drawPage(){
         pageStarts[page + 1] = pageStarts[page] + used;
         pageStyles[page + 1] = style;
     }
-    storageSavePos(storageBookName(cursor), pageStarts[page]);
+    storageSavePos(storageBookName(cursor), pageStarts[page], (uint8_t)pageStyles[page]);
     drawProgress(pageStarts[page] + used);
     drawBattery();
     displayRefresh();
@@ -244,8 +244,10 @@ static bool openBook(){
     }
     screen = Screen::Book;
     page = 0;
-    pageStarts[0] = storageLoadPos(name);
-    pageStyles[0] = Style::Normal;
+    uint8_t style = 0;
+    pageStarts[0] = storageLoadPos(name, &style);
+    if (style > (uint8_t)Style::Italic){ style = 0;}
+    pageStyles[0] = (Style)style;
     drawPage();
     return true;
 }
