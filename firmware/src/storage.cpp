@@ -9,6 +9,7 @@ constexpr int MAX_NAME_LEN = 128;
 
 static char bookNames[MAX_BOOKS][MAX_NAME_LEN];
 static int bookCount = 0;
+static uint32_t bookOpens[MAX_BOOKS];
 static File bookFile;
 static File cacheFile;
 
@@ -34,6 +35,50 @@ static bool isBook(File& f){
 
 }
 
+static uint32_t loadOpens(const char* name){
+    char path[140];
+    snprintf(path, sizeof(path), "/state/%s.cnt", name);
+    File cntFile = SD.open(path);
+    if (!cntFile){ return 0;}
+    uint32_t opens = 0;
+    size_t written = cntFile.read((uint8_t*)&opens, sizeof(opens));
+    cntFile.close();
+    if (written != sizeof(opens)){
+        return 0;
+    }
+    return opens;
+}
+
+static bool saveOpens(const char* name, uint32_t opens){
+    char path[140];
+    snprintf(path, sizeof(path), "/state/%s.cnt", name);
+    File cntFile = SD.open(path, FILE_WRITE);
+    if (!cntFile){ return false;}
+    size_t written  = cntFile.write((uint8_t*)&opens, sizeof(opens));
+    cntFile.close();
+    return (written == sizeof(opens));
+}
+
+static void swapBooks(int a, int b){
+    char tmpName[MAX_NAME_LEN];
+    strlcpy(tmpName, bookNames[a], MAX_NAME_LEN);
+    strlcpy(bookNames[a], bookNames[b], MAX_NAME_LEN);
+    strlcpy(bookNames[b], tmpName, MAX_NAME_LEN);
+    uint32_t tmpOpens = bookOpens[a];
+    bookOpens[a] = bookOpens[b];
+    bookOpens[b] = tmpOpens;
+}
+
+static void sortBooks(){
+    for (int i = 0; i < bookCount; i++){
+        for (int j = i +1; j < bookCount; j++){
+            if (bookOpens[j] > bookOpens[i]){
+                swapBooks(i, j);
+            }
+        }
+    }
+}
+
 int storageListBooks(){
     bookCount = 0;
     File dir = SD.open("/books");
@@ -46,6 +91,7 @@ int storageListBooks(){
         
         if (isBook(f)){
             strlcpy(bookNames[bookCount], f.name(), MAX_NAME_LEN);
+            bookOpens[bookCount] = loadOpens(bookNames[bookCount]);
             bookCount += 1;
         }
         f.close();
@@ -53,6 +99,7 @@ int storageListBooks(){
     }
     f.close();
     dir.close();
+    sortBooks();
     return bookCount;
 }
 
@@ -63,6 +110,11 @@ const char* storageBookName(int index){
     else{
         return bookNames[index];
     }
+}
+
+bool storageMarkOpened(int index){
+    bookOpens[index] = bookOpens[0] + 1;
+    return saveOpens(bookNames[index], bookOpens[index]);
 }
 
 bool storageOpenBook(const char* name){

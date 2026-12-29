@@ -7,6 +7,8 @@ int storageListBooks();
 
 const char* storageBookName(int index);
 
+bool storageMarkOpened(int index);
+
 bool storageOpenBook(const char* name);
 
 int storageReadBook(char* buf, int maxLen);

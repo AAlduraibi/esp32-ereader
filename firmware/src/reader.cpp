@@ -28,8 +28,6 @@ static uint32_t pageStarts[MAX_PAGES];
 static Style pageStyles[MAX_PAGES];
 static bool lastPage = false;
 static RTC_DATA_ATTR bool wasReading = false;
-static RTC_DATA_ATTR int sleepBook = 0;
-
 
 static void drawTitle(int x, int y, const char* name) {
     int maxWidth = 200 - x;
@@ -242,6 +240,7 @@ static bool openBook(){
     else{
         if (!storageOpenBook(name)) { return false;}
     }
+    storageMarkOpened(cursor);
     screen = Screen::Book;
     page = 0;
     uint8_t style = 0;
@@ -254,7 +253,6 @@ static bool openBook(){
 
 static void goToSleep(bool white){
     wasReading = (screen == Screen::Book);
-    sleepBook = cursor;
     displayClear();
     if (!white){
         displayText((200-displayTextWidth("Sleeping"))/2, 100, "Sleeping");
@@ -268,8 +266,8 @@ static void goToSleep(bool white){
 
 void readerInit(){
     bookCount = storageListBooks();
-    if (wasReading && sleepBook < bookCount){
-        cursor = sleepBook;
+    if (wasReading && bookCount > 0){
+        cursor = 0;
         if (openBook()){return;}
     }
     drawMenu();
@@ -310,6 +308,8 @@ void readerHandleButton(Button b){
         else if (b == Button::Select){
             storageCloseBook();
             screen = Screen::Menu;
+            bookCount = storageListBooks();
+            cursor = 0;
             drawMenu();
         }
     }
