@@ -173,3 +173,27 @@ int storageReadBytes(uint8_t* buf, int len){
     if (!bookFile){ return 0;}
     return bookFile.read(buf, len);
 }
+
+bool storageSaveSize(const char* name, uint32_t size){
+    char path[140];
+    snprintf(path, sizeof(path), "/state/%s.siz", name);
+    File sizFile = SD.open(path, FILE_WRITE);
+    if (!sizFile){ return false;}
+    size_t written  = sizFile.write((uint8_t*)&size, sizeof(size));
+    sizFile.close();
+    return (written == sizeof(size));
+}
+
+uint32_t storageLoadSize(const char* name){
+    char path[140];
+    snprintf(path, sizeof(path), "/state/%s.siz", name);
+    File sizFile = SD.open(path);
+    if (!sizFile){ return 0;}
+    uint32_t size = 0;
+    size_t written = sizFile.read((uint8_t*)&size, sizeof(size));
+    sizFile.close();
+    if (written != sizeof(size)){
+        return 0;
+    }
+    return size;
+}

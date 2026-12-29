@@ -191,7 +191,12 @@ static void drawPage(){
 static bool openBook(){
     const char* name = storageBookName(cursor);
     if (epubIsEpub(name)){
-        if (!storageOpenCacheRead(name)){
+        if (!storageOpenBook(name)){ return false;}
+        uint32_t epubSize = storageBookSize();
+        if (storageLoadSize(name) != epubSize || !storageOpenCacheRead(name)){
+            displayClear();
+            displayText((200 - displayTextWidth("Preparing book"))/2, 100, "Preparing book");
+            displayRefresh();
             if(!epubBuildCache(name)){
                 return false;
             }
@@ -248,7 +253,9 @@ void readerHandleButton(Button b){
             drawMenu();
         }
         else if (b == Button::Select && bookCount > 0){
-            openBook();
+            if (!openBook()){
+                drawMenu();
+            }
         }
     }
     else if (screen == Screen::Book){

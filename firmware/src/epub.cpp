@@ -636,6 +636,7 @@ bool epubBuildCache(const char* name){
         Serial.println(manHref[spine[k]]);
     }
     //END
+    if(!storageSaveSize(name, 0)){ return false;}
     if (!storageOpenCache(name)){ return false;}
     bool ok = true;
     bool first = true;
@@ -657,6 +658,9 @@ bool epubBuildCache(const char* name){
     storageCloseCache();
     if (ok){
         ok = storageSaveChapters(name, chapStart, chapCount);
+    }
+    if (ok){
+        ok = storageSaveSize(name, storageBookSize());
     }
     return ok;
 }
