@@ -6,6 +6,7 @@
 #include <string.h>
 #include <stdint.h>
 #include <Arduino.h>
+#include "battery.h"
 
 
 enum class Screen {
@@ -24,6 +25,7 @@ constexpr int MAX_PAGES = 1000;
 constexpr unsigned long SLEEP_MS = 5*60*1000;
 static unsigned long lastActivity = 0;
 static uint32_t pageStarts[MAX_PAGES];
+static Style pageStyles[MAX_PAGES];
 static bool lastPage = false;
 static RTC_DATA_ATTR bool wasReading = false;
 static RTC_DATA_ATTR int sleepBook = 0;
@@ -51,6 +53,21 @@ static void drawTitle(int x, int y, const char* name) {
 
     displayText(x, y, buf);
 }
+
+static void drawBattery(){
+    int pct = batteryPercent();
+    char buf[8];
+    if (pct < 0){
+        strlcpy(buf, "--", sizeof(buf));
+    }
+    else{
+        snprintf(buf, sizeof(buf), "%d%%", pct);
+    }
+    displaySetStyle(Style::Small);
+    displayText(198 - displayTextWidth(buf), 190, buf);
+    displaySetStyle(Style::Normal);
+}
+
 static void drawMenu() {
     displayClear();
 
@@ -72,11 +89,12 @@ static void drawMenu() {
         }
         drawTitle(12, y, storageBookName(i));
     }
+    drawBattery();
     displayRefresh();
 }
 
-static int drawWrapped(const char* text){
-    displaySetStyle(Style::Normal);
+static int drawWrapped(const char* text, Style* style){
+    displaySetStyle(*style);
     int y = 15;
     int lines = 0;
     int x = 0;
@@ -95,14 +113,17 @@ static int drawWrapped(const char* text){
             i++;
         }
         else if (text[i] == MARK_BOLD){
+            *style = Style::Bold;
             displaySetStyle(Style::Bold);
             i++;
         }
         else if (text[i] == MARK_ITALIC){
+            *style = Style::Italic;
             displaySetStyle(Style::Italic);
             i++;
         }
         else if (text[i] == MARK_NORMAL){
+            *style = Style::Normal;
             displaySetStyle(Style::Normal);
             i++;
         }
@@ -169,12 +190,24 @@ static int drawWrapped(const char* text){
     return i;
 }
 
+static void drawProgress(uint32_t pos){
+    uint32_t size = storageBookSize();
+    if (size == 0){ return;}
+    int pct = pos * 100 / size;
+    char buf[8];
+    snprintf(buf, sizeof(buf), "%d%%", pct);
+    displaySetStyle(Style::Small);
+    displayText(2, 190, buf);
+    displaySetStyle(Style::Normal);
+}
+
 static void drawPage(){
     char buf[400];
     displayClear();
     storageSeek(pageStarts[page]);
     int got = storageReadBook(buf, sizeof(buf));
-    int used = drawWrapped(buf);
+    Style style = pageStyles[page];
+    int used = drawWrapped(buf, &style);
     if (buf[used] == '\0' && got < (int)sizeof(buf) - 1){
         lastPage = true;
     }
@@ -183,8 +216,11 @@ static void drawPage(){
     }
     if (page + 1 < MAX_PAGES){
         pageStarts[page + 1] = pageStarts[page] + used;
+        pageStyles[page + 1] = style;
     }
     storageSavePos(storageBookName(cursor), pageStarts[page]);
+    drawProgress(pageStarts[page] + used);
+    drawBattery();
     displayRefresh();
 }
 
@@ -222,6 +258,7 @@ static void goToSleep(bool white){
     }
     displayRefresh();
     displaySleep();
+    storageEnd();
     powerSleep();
 }
 

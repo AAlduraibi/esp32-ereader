@@ -3,7 +3,8 @@
 enum class Style {
     Normal,
     Bold,
-    Italic
+    Italic,
+    Small
 };
 
 void displayInit();

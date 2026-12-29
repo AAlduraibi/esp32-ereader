@@ -44,6 +44,9 @@ void displaySetStyle(Style style) {
         case Style::Italic:
             curFont = &FreeSerifItalic9pt7b;
             break;
+        case Style::Small:
+            curFont = nullptr;
+            break;
     }
     display.setFont(curFont);
 }

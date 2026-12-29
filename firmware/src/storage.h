@@ -38,3 +38,5 @@ bool storageOpenCacheRead(const char* name);
 bool storageSaveSize(const char* name, uint32_t size);
 
 uint32_t storageLoadSize(const char* name);
+
+void storageEnd();

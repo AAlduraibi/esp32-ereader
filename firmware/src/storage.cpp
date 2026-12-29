@@ -197,3 +197,9 @@ uint32_t storageLoadSize(const char* name){
     }
     return size;
 }
+
+void storageEnd(){
+    storageCloseBook();
+    storageCloseCache();
+    SD.end();
+}
