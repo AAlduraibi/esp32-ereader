@@ -1,6 +1,8 @@
 #pragma once
 #include <stdint.h>
 
+constexpr int IMAGE_BYTES = 5000;
+
 bool storageInit();
 
 int storageListBooks();
@@ -40,5 +42,7 @@ bool storageOpenCacheRead(const char* name);
 bool storageSaveSize(const char* name, uint32_t size);
 
 uint32_t storageLoadSize(const char* name);
+
+bool storageNextImage(uint8_t* buf);
 
 void storageEnd();

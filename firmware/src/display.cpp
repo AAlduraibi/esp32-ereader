@@ -29,6 +29,10 @@ void displayText(int x, int y, const char* text) {
     display.print(text);
 }
 
+void displayImage(const uint8_t* bits){
+    display.drawBitmap(0, 0, bits, 200, 200, GxEPD_BLACK);
+}
+
 void displayRefresh() {
     display.display();
 }

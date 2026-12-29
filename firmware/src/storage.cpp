@@ -35,6 +35,39 @@ static bool isBook(File& f){
 
 }
 
+static bool isImage(File& f){
+    const char* ext = strrchr(f.name(), '.');
+    if (f.isDirectory()){ return false;}
+    if (f.name()[0] == '.'){ return false;}
+    if (f.size() != IMAGE_BYTES){ return false;}
+
+    if (ext == nullptr){ return false;}
+    else if (strcasecmp(ext, ".bin") == 0){
+        return true;
+    }
+    return false;
+}
+
+static int countImages(){
+    int count = 0;
+    File dir = SD.open("/screensavers");
+    if (!dir || !dir.isDirectory()){
+        dir.close();
+        return 0;
+    }
+    File f = dir.openNextFile();
+    while (f){
+        if (isImage(f)){
+            count += 1;
+        }
+        f.close();
+        f = dir.openNextFile();
+    }
+    f.close();
+    dir.close();
+    return count;
+}
+
 static uint32_t loadOpens(const char* name){
     char path[140];
     snprintf(path, sizeof(path), "/state/%s.cnt", name);
@@ -250,6 +283,32 @@ uint32_t storageLoadSize(const char* name){
         return 0;
     }
     return size;
+}
+
+bool storageNextImage(uint8_t* buf){
+    int count = countImages();
+    if (count == 0){ return false;}
+    uint32_t turn = loadOpens("screensaver");
+    int want = turn % count;
+
+    int n = 0;
+    int got = 0;
+    File dir = SD.open("/screensavers");
+    File f = dir.openNextFile();
+    while (f){
+        if (isImage(f)){
+            if (n == want){
+                got = f.read(buf, IMAGE_BYTES);
+            }
+            n++;
+        }
+        f.close();
+        f = dir.openNextFile();
+    }
+    f.close();
+    dir.close();
+    saveOpens("screensaver", turn +1);
+    return got == IMAGE_BYTES;
 }
 
 void storageEnd(){

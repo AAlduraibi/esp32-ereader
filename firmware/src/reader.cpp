@@ -28,6 +28,7 @@ static uint32_t pageStarts[MAX_PAGES];
 static Style pageStyles[MAX_PAGES];
 static bool lastPage = false;
 static RTC_DATA_ATTR bool wasReading = false;
+static uint8_t imageBuf[IMAGE_BYTES];
 
 static void drawTitle(int x, int y, const char* name) {
     int maxWidth = 200 - x;
@@ -255,7 +256,12 @@ static void goToSleep(bool white){
     wasReading = (screen == Screen::Book);
     displayClear();
     if (!white){
-        displayText((200-displayTextWidth("Sleeping"))/2, 100, "Sleeping");
+        if (storageNextImage(imageBuf)){
+            displayImage(imageBuf);
+        }
+        else{
+            displayText((200-displayTextWidth("Sleeping"))/2, 100, "Sleeping");
+        }
     }
     displayRefresh();
     displaySleep();
