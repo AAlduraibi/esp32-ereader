@@ -245,6 +245,7 @@ static bool openBook(){
     screen = Screen::Book;
     page = 0;
     pageStarts[0] = storageLoadPos(name);
+    pageStyles[0] = Style::Normal;
     drawPage();
     return true;
 }
